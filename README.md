@@ -1,2 +1,105 @@
-# TRAFFIC-OPTIMIZATION
-Optimize Urban Traffic Seamlessly! Harness advanced algorithms and real-time data to improve signal timings, streamline routes, and reduce delays. Experience smoother commutes and greener cities with intelligent, adaptive traffic solutions. Revolutionize travel efficiency and safety today!
+# Traffic Optimization System
+
+A comprehensive traffic management system that includes:
+- Priority-based vehicle detection and management
+- Real-time accident detection and alerts
+- Multi-camera processing pipeline
+
+## Project Structure
+```
+traffic_optimization/
+├── app/
+│   ├── __init__.py
+│   ├── api/
+│   │   ├── __init__.py
+│   │   ├── routes.py
+│   │   └── endpoints/
+│   ├── core/
+│   │   ├── __init__.py
+│   │   ├── config.py
+│   │   └── security.py
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── vehicle.py
+│   │   └── incident.py
+│   ├── services/
+│   │   ├── __init__.py
+│   │   ├── vehicle_detector.py
+│   │   ├── accident_detector.py
+│   │   └── camera_manager.py
+│   └── utils/
+│       ├── __init__.py
+│       └── helpers.py
+├── tests/
+│   ├── __init__.py
+│   ├── test_vehicle_detector.py
+│   └── test_accident_detector.py
+├── config/
+│   └── config.yaml
+├── data/
+│   ├── models/
+│   └── datasets/
+├── scripts/
+│   ├── train_model.py
+│   └── setup_database.py
+├── requirements.txt
+└── README.md
+```
+
+## Setup Instructions
+
+1. Create a virtual environment:
+```bash
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+```
+
+2. Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+3. Set up environment variables:
+```bash
+cp .env.example .env
+# Edit .env with your configuration
+```
+
+4. Initialize the database:
+```bash
+python scripts/setup_database.py
+```
+
+5. Run the application:
+```bash
+python app/main.py
+```
+
+## Features
+
+### Priority-based Vehicle Management
+- Custom YOLOv8 model for vehicle detection
+- Priority classification for emergency vehicles
+- Real-time tracking and monitoring
+
+### Accident Detection & Alerts
+- Automated incident detection using computer vision
+- Emergency service notification system
+- Real-time alert generation
+
+### Dynamic Multi-camera Processing
+- Scalable video processing pipeline
+- Real-time traffic monitoring
+- Distributed processing support
+
+## Testing
+```bash
+pytest tests/
+```
+
+## Contributing
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Push to the branch
+5. Create a Pull Request 
