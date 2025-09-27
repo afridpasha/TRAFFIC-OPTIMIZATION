@@ -33,7 +33,13 @@ vehicle_name_mapping = {
 }
 
 def preprocess_image(image_path):
+    if not os.path.exists(image_path):
+        raise FileNotFoundError(f"Image file not found: {image_path}")
+    
     image = cv2.imread(image_path)
+    if image is None:
+        raise ValueError(f"Could not load image from: {image_path}. Check if file is a valid image format.")
+    
     image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
     image_resized = cv2.resize(image_rgb, (1280, 1280))
     return image_resized
@@ -111,35 +117,54 @@ def upload_files():
         uploaded_files = []
         for i in range(1, 5):  # Expect 4 images for 4 roads
             file = request.files.get(f"file{i}")
-            if file:
+            if file and file.filename:
                 # Ensure uploads directory exists
                 os.makedirs("uploads", exist_ok=True)
                 # Ensure results directory exists
                 os.makedirs(os.path.join("static", "results"), exist_ok=True)
                 
+                # Get file extension and validate
+                filename = file.filename.lower()
+                if not filename.endswith(('.jpg', '.jpeg', '.png', '.bmp', '.tiff')):
+                    continue
+                
                 file_path = os.path.join("uploads", f"road_{i}.jpg")
                 file.save(file_path)
-                uploaded_files.append(file_path)
+                
+                # Verify file was saved and is readable
+                if os.path.exists(file_path) and os.path.getsize(file_path) > 0:
+                    uploaded_files.append(file_path)
+
+        if not uploaded_files:
+            return render_template("upload.html", error="No valid image files uploaded")
 
         results = []
         for i, file_path in enumerate(uploaded_files, start=1):
-            image = preprocess_image(file_path)
-            vehicle_counts, result_image, detection_time, estimated_time = detect_vehicles(image)
+            try:
+                image = preprocess_image(file_path)
+                vehicle_counts, result_image, detection_time, estimated_time = detect_vehicles(image)
 
-            total_count = sum(vehicle_counts.values())
-            result_path = os.path.join("static", "results", f"result_{i}.jpg")
-            cv2.imwrite(result_path, cv2.cvtColor(result_image, cv2.COLOR_RGB2BGR))
+                total_count = sum(vehicle_counts.values())
+                result_path = os.path.join("static", "results", f"result_{i}.jpg")
+                cv2.imwrite(result_path, cv2.cvtColor(result_image, cv2.COLOR_RGB2BGR))
 
-            results.append({
-                "vehicle_counts": vehicle_counts,
-                "result_image": result_path,
-                "detection_time": round(detection_time, 2),
-                "total_count": total_count,
-                "estimated_time": estimated_time
-            })
-            
-            # Remove the uploaded file
-            os.remove(file_path)
+                results.append({
+                    "vehicle_counts": vehicle_counts,
+                    "result_image": result_path,
+                    "detection_time": round(detection_time, 2),
+                    "total_count": total_count,
+                    "estimated_time": estimated_time
+                })
+            except Exception as e:
+                print(f"Error processing {file_path}: {str(e)}")
+                continue
+            finally:
+                # Remove the uploaded file
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+
+        if not results:
+            return render_template("upload.html", error="Failed to process any images")
 
         # Sort results by total vehicle count in descending order
         results = sorted(results, key=lambda x: x['total_count'], reverse=True)
