@@ -638,4 +638,8 @@ if __name__ == "__main__":
     logger.info(f"Primary model: YOLOv8x")
     logger.info(f"Segmentation model: {'Enabled' if USE_SEGMENTATION else 'Disabled'}")
     logger.info(f"Supported image formats: {len(SUPPORTED_FORMATS)}")
-    app.run(debug=True, host='0.0.0.0', port=5000)
+     
+    # Get port from environment variable (Render requirement)
+    port = int(os.environ.get('PORT', 5000))
+    logger.info(f"Starting server on port {port}")
+    app.run(debug=False, host='0.0.0.0', port=port)
