@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Traffic Management Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .signal-pulse {
+            animation: pulse 1.5s infinite;
+        }
+        .green-light {
+            background-color: #10B981 !important;
+            color: white;
+        }
+        .red-light {
+            background-color: #EF4444 !important;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-100 to-gray-200 min-h-screen flex items-center justify-center p-4">
+    <div class="container mx-auto bg-white rounded-2xl shadow-2xl p-8 max-w-6xl">
+        <h1 class="text-4xl font-bold text-center text-gray-800 mb-8">Traffic Management Dashboard</h1>
+        
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6" id="traffic-signals">
+            {% for result in results %}
+            <div class="bg-gray-50 rounded-lg p-6 shadow-md relative {% if result.has_ambulance %}border-4 border-red-600{% elif result.has_fire_truck %}border-4 border-orange-600{% elif result.has_police %}border-4 border-blue-600{% endif %}" 
+                 data-road-index="{{ loop.index }}" 
+                 data-priority="{{ result.priority }}" 
+                 data-road-number="{{ result.road_number }}">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-2xl font-semibold text-gray-700">Road {{ result.road_number }}</h3>
+                    <div id="signal-{{ loop.index }}" 
+                         class="w-12 h-12 rounded-full bg-red-500 flex items-center justify-center text-white font-bold signal-status">
+                        🚦
+                    </div>
+                </div>
+                
+                {% if result.has_ambulance %}
+                <div class="bg-red-100 border-l-4 border-red-500 p-2 mb-3">
+                    <p class="text-red-700 font-bold text-sm">🚑 AMBULANCE - PRIORITY 1</p>
+                </div>
+                {% elif result.has_fire_truck %}
+                <div class="bg-orange-100 border-l-4 border-orange-500 p-2 mb-3">
+                    <p class="text-orange-700 font-bold text-sm">🚒 FIRE TRUCK - PRIORITY 2</p>
+                </div>
+                {% elif result.has_police %}
+                <div class="bg-blue-100 border-l-4 border-blue-500 p-2 mb-3">
+                    <p class="text-blue-700 font-bold text-sm">🚓 POLICE - PRIORITY 3</p>
+                </div>
+                {% endif %}
+                
+                <div class="bg-white rounded-lg p-4 shadow-sm">
+                    <div class="grid grid-cols-2 gap-2 mb-4">
+                        {% for vehicle, count in result.vehicle_counts.items() %}
+                            <div class="text-sm">
+                                <span class="font-medium text-gray-600">{{ vehicle.capitalize() }}:</span>
+                                <span class="font-bold text-blue-600">{{ count }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="border-t pt-3">
+                        <p class="text-sm">
+                            <strong>Total Vehicles:</strong> 
+                            <span class="text-blue-600">{{ result.total_count }}</span>
+                        </p>
+                    </div>
+                    
+                    <div class="mt-4 bg-blue-50 rounded-lg p-3 text-center">
+                        <div class="countdown text-2xl font-bold text-green-600" 
+                             data-estimated-time="{{ result.estimated_time }}">
+                            {{ result.estimated_time }}s
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Estimated Crossing Time</p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="text-center mt-8">
+            <button id="start-traffic-management" 
+                    class="bg-blue-500 text-white px-8 py-3 rounded-lg hover:bg-blue-600 transition">
+                Start Priority-Based Traffic Management
+            </button>
+            <a id="new-cycle-button" href="/" 
+               class="hidden bg-green-500 text-white px-8 py-3 rounded-lg hover:bg-green-600 transition inline-block mt-4">
+                🔄 Start New Traffic Cycle
+            </a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const roadDivs = document.querySelectorAll('[data-road-index]');
+            const startButton = document.getElementById('start-traffic-management');
+
+            function resetSignals() {
+                roadDivs.forEach(div => {
+                    const signal = div.querySelector('.signal-status');
+                    signal.className = 'w-12 h-12 rounded-full bg-red-500 flex items-center justify-center text-white font-bold signal-status';
+                    
+                    const countdown = div.querySelector('.countdown');
+                    const originalTime = countdown.dataset.estimatedTime;
+                    countdown.textContent = `${originalTime}s`;
+                });
+            }
+
+            function manageTrafficSignals() {
+                resetSignals();
+                
+                // Sort roads by priority (already sorted from backend)
+                const sortedRoads = Array.from(roadDivs).sort((a, b) => {
+                    const priorityA = parseInt(a.dataset.priority);
+                    const priorityB = parseInt(b.dataset.priority);
+                    return priorityA - priorityB;
+                });
+                
+                let currentIndex = 0;
+                
+                function processNextRoad() {
+                    // Reset all signals to red
+                    roadDivs.forEach(div => {
+                        const signal = div.querySelector('.signal-status');
+                        signal.className = 'w-12 h-12 rounded-full bg-red-500 flex items-center justify-center text-white font-bold signal-status';
+                    });
+                    
+                    if (currentIndex >= sortedRoads.length) {
+                        // All roads completed
+                        startButton.style.display = 'none';
+                        document.getElementById('new-cycle-button').classList.remove('hidden');
+                        return;
+                    }
+                    
+                    const currentRoad = sortedRoads[currentIndex];
+                    const signal = currentRoad.querySelector('.signal-status');
+                    const countdown = currentRoad.querySelector('.countdown');
+                    
+                    // Set current signal to green
+                    signal.className = 'w-12 h-12 rounded-full green-light signal-pulse flex items-center justify-center text-white font-bold signal-status';
+                    
+                    const estimatedTime = parseInt(countdown.dataset.estimatedTime);
+                    let remainingTime = estimatedTime;
+                    
+                    const timer = setInterval(() => {
+                        remainingTime--;
+                        countdown.textContent = `${remainingTime}s`;
+                        
+                        if (remainingTime <= 0) {
+                            clearInterval(timer);
+                            signal.className = 'w-12 h-12 rounded-full red-light flex items-center justify-center text-white font-bold signal-status';
+                            currentIndex++;
+                            processNextRoad();
+                        }
+                    }, 1000);
+                }
+                
+                processNextRoad();
+            }
+
+            startButton.addEventListener('click', function() {
+                if (!this.disabled) {
+                    this.disabled = true;
+                    this.textContent = 'Priority-Based Management Active';
+                    manageTrafficSignals();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
