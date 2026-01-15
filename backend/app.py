@@ -21,7 +21,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 app = Flask(__name__, 
             template_folder='../frontend/templates',
             static_folder='../frontend/static')
-app.secret_key = 'your_secret_key_here_change_in_production'
+app.secret_key = os.environ.get('SECRET_KEY', 'your_secret_key_here_change_in_production')
 
 # Load the YOLO model from Models directory
 model_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'Models', 'yolov8x.pt')
@@ -633,13 +633,19 @@ def output_page():
     results = session.get('detection_results', [])
     return render_template("output.html", results=results)
 
+@app.route("/health")
+def health():
+    """Health check endpoint for deployment platforms."""
+    return {"status": "ok", "service": "traffic-optimization", "model": "YOLOv8x"}, 200
+
 if __name__ == "__main__":
     logger.info("Starting Enhanced Traffic Management System")
     logger.info(f"Primary model: YOLOv8x")
     logger.info(f"Segmentation model: {'Enabled' if USE_SEGMENTATION else 'Disabled'}")
     logger.info(f"Supported image formats: {len(SUPPORTED_FORMATS)}")
-     
-    # Get port from environment variable (Render requirement)
-    port = int(os.environ.get('PORT', 5000))
+    
+    # Get port from environment variable (Hugging Face uses 7860)
+    port = int(os.environ.get('PORT', 7860))
     logger.info(f"Starting server on port {port}")
+    
     app.run(debug=False, host='0.0.0.0', port=port)
